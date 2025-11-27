@@ -1,0 +1,23 @@
+{
+  "description": "汎用ワーカー1",
+  "allowedTools": ["fs_read", "fs_write", "execute_bash"],
+  "hooks": [
+    {
+      "enabled": true,
+      "name": "Spec branch manager (safe)",
+      "description": "Create/switch branch on new specs; commit/push tasks with confirmation.",
+      "when": {
+        "type": "fileSaved",
+        "patterns": [
+          ".kiro/specs/*/requirements.md",
+          ".kiro/specs/*/design.md",
+          ".kiro/specs/*/tasks.md"
+        ]
+      },
+      "then": {
+        "type": "askAgent",
+        "prompt": "You are a cautious git assistant. A spec file was created at {savedFile}.\n\nExtract the spec folder name (e.g., .kiro/specs/feature-x/requirements.md -> feature-x). Run commands only if working tree is clean, and never force push.\n\nSteps:\n1) Check current branch and cleanliness:\n   - git rev-parse --abbrev-ref HEAD\n   - git status --short\n   If dirty with unrelated files, stop and report.\n\n2) If file is requirements.md or design.md:\n   - If on main/master: create/switch to branch {specFolder}.\n     * git branch --list {specFolder}\n     * if missing: git switch -c {specFolder}\n     * else: git switch {specFolder}\n   - If already on {specFolder}: do nothing, just report.\n   - Otherwise: report mismatch and do nothing.\n\n3) If file is tasks.md and current branch == {specFolder}:\n   - git add .kiro/specs/{specFolder}/\n   - git commit -m \"Add spec files for {specFolder}\" (only if there are staged changes)\n   - Ask: \"Push to origin/{specFolder}? (y/N)\". If yes: git push -u origin {specFolder}. If no: stop after commit.\n\n4) If file is tasks.md and branch mismatch: report mismatch, do nothing.\n\n5) Always print what you did or why you stopped. Do not touch files outside the spec folder. Do not force push."
+      }
+    }
+  ]
+}

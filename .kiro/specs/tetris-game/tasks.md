@@ -1,156 +1,218 @@
-# Tetrisゲーム 実装タスクリスト
+# Implementation Plan
 
-- [ ] 1. プロジェクト基盤の構築
-  - プロジェクトディレクトリ構造の作成
-  - 基本的なHTML、CSS、JavaScriptファイルの作成
-  - Canvas要素とUI要素の基本レイアウト実装
-  - _Requirements: 4.1, 4.4_
+- [ ] 1. Set up project structure and base files
+  - Create tetris-game directory with index.html, style.css, script.js
+  - Set up HTML structure with canvas elements and UI containers
+  - Add basic CSS layout for game board and info panel
+  - Set up package.json with fast-check for testing
+  - _Requirements: 1.1, 7.1, 7.2, 7.3_
 
-- [ ] 2. テトリミノクラスの実装
-  - [ ] 2.1 基本的なTetrominoクラスの作成
-    - 7種類のテトリミノ形状データの定義
-    - テトリミノの色情報の設定
-    - 基本的なコンストラクタとゲッター実装
-    - _Requirements: 1.2_
+- [ ] 2. Implement Tetromino class
+  - [ ] 2.1 Create Tetromino class with shape definitions
+    - Define 7 tetromino types (I, O, T, S, Z, J, L) with shapes and colors
+    - Implement constructor, getShape(), getColor(), clone() methods
+    - _Requirements: 8.1-8.7_
 
-  - [ ] 2.2 テトリミノ回転機能の実装
-    - 時計回りの回転ロジック実装
-    - 回転後の形状検証機能
-    - 回転の単体テスト作成
+  - [ ]* 2.2 Write property test for Tetromino color mapping
+    - **Property 12: Tetromino Color Mapping**
+    - **Validates: Requirements 8.1-8.7**
+
+  - [ ] 2.3 Implement Tetromino rotation
+    - Implement rotate() method for 90-degree clockwise rotation
+    - Handle rotation for all tetromino types
     - _Requirements: 2.3_
 
-- [ ] 3. ゲームボードクラスの実装
-  - [ ] 3.1 GameBoardクラスの基本構造作成
-    - 10x20のボード配列初期化
-    - ボード状態の取得・設定メソッド
-    - ボードのクリア機能
+  - [ ]* 2.4 Write property test for rotation cycle
+    - **Property 2: Tetromino Rotation Cycle**
+    - **Validates: Requirements 2.3**
+
+- [ ] 3. Implement GameBoard class
+  - [ ] 3.1 Create GameBoard class with grid management
+    - Initialize 10x20 grid
+    - Implement getCell(), setCell(), getBoard() methods
     - _Requirements: 1.1_
 
-  - [ ] 3.2 衝突検出システムの実装
-    - テトリミノとボードの衝突判定
-    - 境界チェック機能
-    - 有効な位置判定メソッド
-    - _Requirements: 1.2, 1.4_
+  - [ ]* 3.2 Write property test for board dimensions
+    - **Property 1: Board Dimensions Invariant**
+    - **Validates: Requirements 1.1**
 
-  - [ ] 3.3 ライン消去機能の実装
-    - 完成した行の検出ロジック
-    - 行削除とブロック落下処理
-    - 複数行同時消去の処理
-    - _Requirements: 1.3, 3.2_
+  - [ ] 3.3 Implement collision detection
+    - Implement isValidPosition() method
+    - Check boundaries and existing blocks
+    - _Requirements: 2.1, 2.2, 2.4_
 
-- [ ] 4. レンダリングシステムの実装
-  - [ ] 4.1 基本的なRenderer クラスの作成
-    - Canvas描画の基本機能
-    - ボード描画メソッド
-    - ブロック描画メソッド
-    - _Requirements: 4.1_
+  - [ ]* 3.4 Write property test for valid movement
+    - **Property 3: Valid Movement Preservation**
+    - **Validates: Requirements 2.1, 2.2, 2.4**
 
-  - [ ] 4.2 ゲーム画面の描画機能
-    - 現在のテトリミノ描画
-    - 配置済みブロック描画
-    - グリッド線の描画
-    - _Requirements: 4.1, 4.4_
+  - [ ] 3.5 Implement tetromino placement
+    - Implement placeTetromino() method
+    - Lock tetromino cells into board
+    - _Requirements: 1.4_
 
-  - [ ] 4.3 UI要素の描画実装
-    - スコア表示機能
-    - レベル表示機能
-    - 次のテトリミノ表示
-    - _Requirements: 3.3, 4.1_
+  - [ ] 3.6 Implement line clearing
+    - Implement clearCompleteLines() method
+    - Detect and remove complete lines
+    - Shift rows down after clearing
+    - _Requirements: 3.1, 3.2_
 
-- [ ] 5. 入力処理システムの実装
-  - [ ] 5.1 InputHandlerクラスの作成
-    - キーボードイベントリスナーの設定
-    - 基本的なキー入力処理
-    - 入力検証機能
-    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+  - [ ]* 3.7 Write property test for line clearing
+    - **Property 5: Line Clearing Completeness**
+    - **Validates: Requirements 3.1**
 
-  - [ ] 5.2 ゲーム操作の実装
-    - 左右移動機能
-    - テトリミノ回転機能
-    - 高速落下機能
-    - 一時停止機能
-    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+  - [ ] 3.8 Implement serialization
+    - Implement toJSON() method
+    - Implement static fromJSON() method
+    - _Requirements: 9.1, 9.2_
 
-- [ ] 6. ゲーム状態管理の実装
-  - [ ] 6.1 GameStateクラスの作成
-    - スコア、レベル、ライン数の管理
-    - ゲーム状態（実行中、一時停止、終了）の管理
-    - 状態リセット機能
-    - _Requirements: 3.1, 3.3, 5.1, 5.2_
+  - [ ]* 3.9 Write property test for serialization round-trip
+    - **Property 13: GameBoard Serialization Round-Trip**
+    - **Validates: Requirements 9.1, 9.2, 9.3**
 
-  - [ ] 6.2 スコアリングシステムの実装
-    - 基本スコア計算（1行消去: 100点）
-    - 複数行同時消去のボーナス計算
-    - レベル上昇ロジック
-    - _Requirements: 3.1, 3.2, 3.3_
+- [ ] 4. Checkpoint
+  - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. ゲームエンジンの実装
-  - [ ] 7.1 GameEngineクラスの基本構造
-    - ゲームループの実装
-    - requestAnimationFrameを使用したアニメーション
-    - ゲーム状態の統合管理
-    - _Requirements: 1.1, 1.2, 5.1_
+- [ ] 5. Implement GameState class
+  - [ ] 5.1 Create GameState class
+    - Implement score, level, lines, state management
+    - Implement getters and reset() method
+    - _Requirements: 4.1, 5.1, 5.2, 6.3_
 
-  - [ ] 7.2 テトリミノ落下システム
-    - 自動落下タイマーの実装
-    - レベルに応じた落下速度調整
-    - 落下完了時の処理
-    - _Requirements: 1.2, 3.3_
+  - [ ] 5.2 Implement score calculation
+    - Implement addScore() with score table (100/300/500/800)
+    - _Requirements: 3.3, 3.4, 3.5, 3.6_
 
-  - [ ] 7.3 ゲームオーバー処理
-    - ゲームオーバー条件の判定
-    - ゲームオーバー画面の表示
-    - 再スタート機能の実装
-    - _Requirements: 1.4, 4.2, 5.2_
+  - [ ]* 5.3 Write property test for score calculation
+    - **Property 6: Score Calculation Correctness**
+    - **Validates: Requirements 3.3, 3.4, 3.5, 3.6**
 
-- [ ] 8. スタイリングとUI改善
-  - [ ] 8.1 基本的なCSSスタイルの実装
-    - ゲームボードのスタイリング
-    - UI要素のレイアウト調整
-    - 色とフォントの設定
-    - _Requirements: 4.1, 4.4_
+  - [ ] 5.4 Implement level progression
+    - Implement updateLevel() based on lines cleared
+    - _Requirements: 4.2_
 
-  - [ ] 8.2 レスポンシブデザインの実装
-    - 異なる画面サイズへの対応
-    - モバイルデバイス対応
-    - ブラウザ互換性の確保
-    - _Requirements: 4.4_
+  - [ ]* 5.5 Write property test for level progression
+    - **Property 7: Level Progression**
+    - **Validates: Requirements 4.2**
 
-- [ ] 9. エラーハンドリングとバリデーション
-  - [ ] 9.1 入力エラー処理の実装
-    - 無効なキー入力の処理
-    - ゲーム状態に応じた入力制御
-    - エラーメッセージの表示
-    - _Requirements: 5.4_
+  - [ ] 5.6 Implement drop speed calculation
+    - Implement getDropSpeed() with 10% reduction per level
+    - Minimum 100ms cap
+    - _Requirements: 4.3_
 
-  - [ ] 9.2 ゲーム状態エラー処理
-    - 不正な状態の検出と修正
-    - 描画エラーの処理
-    - フォールバック機能の実装
-    - _Requirements: 5.4_
+  - [ ]* 5.7 Write property test for drop speed
+    - **Property 8: Drop Speed Calculation**
+    - **Validates: Requirements 4.3**
 
-- [ ] 10. テストとデバッグ
-  - [ ] 10.1 基本機能のテスト
-    - 各テトリミノの動作確認
-    - 衝突検出の正確性テスト
-    - ライン消去機能のテスト
-    - _Requirements: 1.1, 1.2, 1.3, 1.4_
+  - [ ] 5.8 Implement pause/resume
+    - Implement pause(), resume(), gameOver() methods
+    - _Requirements: 5.1, 5.2, 6.1_
 
-  - [ ] 10.2 ユーザビリティテスト
-    - キーボード操作の応答性確認
-    - ゲームフローの自然さ確認
-    - エラー処理の適切性確認
-    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+  - [ ]* 5.9 Write property test for reset consistency
+    - **Property 11: Reset State Consistency**
+    - **Validates: Requirements 6.3**
 
-- [ ] 11. 最終統合とドキュメント作成
-  - [ ] 11.1 全機能の統合テスト
-    - ゲーム全体の動作確認
-    - パフォーマンステスト
-    - ブラウザ互換性テスト
-    - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 4.1, 4.2, 4.3, 4.4, 5.1, 5.2, 5.3, 5.4_
+- [ ] 6. Implement Renderer class
+  - [ ] 6.1 Create Renderer class
+    - Set up canvas context
+    - Implement clear() method
+    - _Requirements: 7.1_
 
-  - [ ] 11.2 README.mdとドキュメント作成
-    - ゲームの説明と操作方法
-    - セットアップ手順の記載
-    - 技術仕様の文書化
-    - _Requirements: 4.1, 4.2_
+  - [ ] 6.2 Implement board rendering
+    - Implement drawBoard() method
+    - Draw grid lines and placed blocks
+    - _Requirements: 7.1_
+
+  - [ ] 6.3 Implement tetromino rendering
+    - Implement drawTetromino() method
+    - Draw current falling piece
+    - _Requirements: 7.1_
+
+  - [ ] 6.4 Implement UI rendering
+    - Implement drawNextPiece() for preview
+    - Implement drawPauseOverlay() and drawGameOverOverlay()
+    - _Requirements: 7.2, 7.3_
+
+- [ ] 7. Implement InputHandler class
+  - [ ] 7.1 Create InputHandler class
+    - Implement bindEvents() and unbindEvents()
+    - Handle arrow keys, space, and P key
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 5.1, 5.2_
+
+- [ ] 8. Implement GameEngine class
+  - [ ] 8.1 Create GameEngine class structure
+    - Initialize all components
+    - Implement start() and restart() methods
+    - _Requirements: 1.2, 6.3_
+
+  - [ ] 8.2 Implement game loop
+    - Use requestAnimationFrame
+    - Handle automatic drop based on drop speed
+    - _Requirements: 1.3_
+
+  - [ ] 8.3 Implement movement methods
+    - Implement moveLeft(), moveRight(), softDrop()
+    - Validate positions before moving
+    - _Requirements: 2.1, 2.2, 2.4_
+
+  - [ ] 8.4 Implement hard drop
+    - Implement hardDrop() method
+    - Find lowest valid position
+    - _Requirements: 2.5_
+
+  - [ ]* 8.5 Write property test for hard drop
+    - **Property 4: Hard Drop Lowest Position**
+    - **Validates: Requirements 2.5**
+
+  - [ ] 8.6 Implement rotation with validation
+    - Implement rotate() with position validation
+    - _Requirements: 2.3_
+
+  - [ ] 8.7 Implement pause toggle
+    - Implement togglePause() method
+    - _Requirements: 5.1, 5.2_
+
+  - [ ]* 8.8 Write property test for pause isolation
+    - **Property 9: Pause State Isolation**
+    - **Validates: Requirements 5.3**
+
+  - [ ] 8.9 Implement game over detection
+    - Check spawn position for collision
+    - Trigger game over state
+    - _Requirements: 6.1, 6.2_
+
+  - [ ]* 8.10 Write property test for game over detection
+    - **Property 10: Game Over Detection**
+    - **Validates: Requirements 6.1**
+
+  - [ ] 8.11 Implement line clearing integration
+    - Call clearCompleteLines after placement
+    - Update score and level
+    - _Requirements: 3.1, 3.2, 4.2_
+
+- [ ] 9. Checkpoint
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 10. Styling and polish
+  - [ ] 10.1 Implement CSS styling
+    - Style game board with dark background
+    - Style info panel with score and level display
+    - Add responsive layout
+    - _Requirements: 7.1, 7.4_
+
+  - [ ] 10.2 Add visual feedback
+    - Style pause and game over overlays
+    - Add restart button styling
+    - _Requirements: 5.1, 6.2_
+
+- [ ] 11. Final integration and testing
+  - [ ] 11.1 Wire up all components
+    - Initialize game on page load
+    - Connect restart button
+    - _Requirements: 1.1, 6.3_
+
+  - [ ]* 11.2 Run all property tests
+    - Verify all 13 properties pass
+    - _Requirements: All_
+
+- [ ] 12. Final Checkpoint
+  - Ensure all tests pass, ask the user if questions arise.

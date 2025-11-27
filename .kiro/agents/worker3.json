@@ -1,0 +1,4 @@
+{
+  "description": "汎用ワーカー3",
+  "allowedTools": ["fs_read", "fs_write", "execute_bash"]
+}

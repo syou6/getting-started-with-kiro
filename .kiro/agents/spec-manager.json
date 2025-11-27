@@ -1,0 +1,17 @@
+{
+  "description": "Spec branch manager - auto git operations on spec file changes",
+  "allowedTools": ["fs_read", "fs_write", "execute_bash"],
+  "hooks": [
+    {
+      "type": "PostToolUse",
+      "matcher": "fs_write",
+      "command": ["bash", "-c", "cat | jq -r '.tool_input.path // empty' | grep -E '\\.kiro/specs/[^/]+/(requirements|design|tasks)\\.md$' && echo 'SPEC_FILE_DETECTED' || true"],
+      "timeout_ms": 5000
+    },
+    {
+      "type": "Stop",
+      "command": ["bash", "-c", "echo '=== Git Status ===' && git status --short && echo '=== Current Branch ===' && git rev-parse --abbrev-ref HEAD"],
+      "timeout_ms": 10000
+    }
+  ]
+}

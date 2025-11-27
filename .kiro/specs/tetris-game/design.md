@@ -1,412 +1,373 @@
-# Tetrisゲーム 設計書
+# Tetris Game Design Document
 
-## 概要
+## Overview
 
-HTML5 Canvas、CSS、JavaScriptを使用してブラウザで動作するTetrisゲームを実装します。モジュラー設計により保守性と拡張性を確保し、オブジェクト指向プログラミングの原則に従って実装します。
+HTML5 Canvas、CSS、JavaScriptを使用してブラウザで動作するTetrisゲームを実装します。モジュラー設計により保守性と拡張性を確保し、オブジェクト指向プログラミングの原則に従います。シンプルな単一ファイル構成で、外部依存なしに動作します。
 
-## アーキテクチャ
+## Architecture
 
-### システム構成
+### System Structure
 
 ```
-tetris/
+tetris-game/
 ├── index.html          # メインHTMLファイル
-├── style.css          # スタイルシート
-├── script.js          # メインJavaScriptファイル
-└── README.md          # プロジェクト説明
+├── style.css           # スタイルシート
+├── script.js           # ゲームロジック
+└── tetris.test.js      # プロパティベーステスト
 ```
 
-### 技術スタック
+### Technology Stack
 
-- **フロントエンド**: HTML5, CSS3, Vanilla JavaScript
-- **描画**: HTML5 Canvas API
-- **イベント処理**: DOM Event API
-- **アニメーション**: requestAnimationFrame
+- **Frontend**: HTML5, CSS3, Vanilla JavaScript (ES6+)
+- **Rendering**: HTML5 Canvas API
+- **Event Handling**: DOM Event API
+- **Animation**: requestAnimationFrame
+- **Testing**: fast-check (プロパティベーステスト)
 
-## コンポーネントと インターフェース
+### Architecture Diagram
 
-### 1. ゲームエンジン (GameEngine)
-
-```javascript
-class GameEngine {
-  constructor(canvas, scoreElement, levelElement)
-  start()                    // ゲーム開始
-  pause()                    // ゲーム一時停止
-  resume()                   // ゲーム再開
-  gameOver()                 // ゲーム終了処理
-  update()                   // ゲーム状態更新
-  render()                   // 画面描画
-}
+```mermaid
+graph TB
+    subgraph "User Interface"
+        HTML[index.html]
+        CSS[style.css]
+        Canvas[Canvas Element]
+    end
+    
+    subgraph "Game Engine"
+        GE[GameEngine]
+        GL[Game Loop]
+    end
+    
+    subgraph "Core Components"
+        GB[GameBoard]
+        TM[Tetromino]
+        GS[GameState]
+    end
+    
+    subgraph "I/O"
+        IH[InputHandler]
+        RD[Renderer]
+    end
+    
+    HTML --> Canvas
+    CSS --> HTML
+    Canvas --> RD
+    
+    GE --> GL
+    GE --> GB
+    GE --> TM
+    GE --> GS
+    GE --> RD
+    
+    IH --> GE
+    RD --> Canvas
 ```
 
-**責任:**
-- ゲームループの管理
-- 全体的なゲーム状態の制御
-- 描画とロジックの統合
+## Components and Interfaces
 
-### 2. ゲームボード (GameBoard)
-
-```javascript
-class GameBoard {
-  constructor(width, height)
-  isValidPosition(piece, x, y)    // 位置の有効性チェック
-  placePiece(piece, x, y)         // ピースの配置
-  clearLines()                    // 完成した行の削除
-  isGameOver()                    // ゲームオーバー判定
-  getBoard()                      // ボード状態の取得
-}
-```
-
-**責任:**
-- ゲームボードの状態管理
-- ブロック配置の検証
-- ライン消去ロジック
-
-### 3. テトリミノ (Tetromino)
+### 1. Tetromino Class
 
 ```javascript
 class Tetromino {
-  constructor(type)
-  rotate()                        // 回転処理
-  getShape()                      // 現在の形状取得
-  getColor()                      // 色の取得
-  clone()                         // コピー作成
+  constructor(type)           // type: 'I'|'O'|'T'|'S'|'Z'|'J'|'L'
+  getShape()                  // Returns 2D array of current shape
+  getColor()                  // Returns color string
+  rotate()                    // Rotates 90 degrees clockwise
+  clone()                     // Returns deep copy
 }
-
-// テトリミノの種類
-const TETROMINO_TYPES = {
-  I: { shape: [[1,1,1,1]], color: '#00f0f0' },
-  O: { shape: [[1,1],[1,1]], color: '#f0f000' },
-  T: { shape: [[0,1,0],[1,1,1]], color: '#a000f0' },
-  S: { shape: [[0,1,1],[1,1,0]], color: '#00f000' },
-  Z: { shape: [[1,1,0],[0,1,1]], color: '#f00000' },
-  J: { shape: [[1,0,0],[1,1,1]], color: '#0000f0' },
-  L: { shape: [[0,0,1],[1,1,1]], color: '#f0a000' }
-};
 ```
 
-**責任:**
-- テトリミノの形状管理
-- 回転ロジック
-- 色情報の管理
+**Responsibilities:**
+- テトリミノの形状と色の管理
+- 回転ロジックの実装
+- 7種類のテトリミノ定義
 
-### 4. ゲーム状態管理 (GameState)
+### 2. GameBoard Class
+
+```javascript
+class GameBoard {
+  constructor(width = 10, height = 20)
+  getCell(x, y)                           // Returns cell value
+  setCell(x, y, value)                    // Sets cell value
+  isValidPosition(tetromino, x, y)        // Collision detection
+  placeTetromino(tetromino, x, y)         // Lock tetromino
+  clearCompleteLines()                    // Returns number of cleared lines
+  getBoard()                              // Returns 2D array copy
+  toJSON()                                // Serialize to JSON string
+  static fromJSON(json)                   // Deserialize from JSON string
+}
+```
+
+**Responsibilities:**
+- 10x20グリッドの状態管理
+- 衝突検出
+- ライン消去ロジック
+- シリアライズ/デシリアライズ
+
+### 3. GameState Class
 
 ```javascript
 class GameState {
   constructor()
-  updateScore(lines)              // スコア更新
-  updateLevel()                   // レベル更新
-  getDropSpeed()                  // 落下速度取得
-  reset()                         // 状態リセット
+  getScore()                              // Returns current score
+  getLevel()                              // Returns current level
+  getLinesCleared()                       // Returns total lines cleared
+  getDropSpeed()                          // Returns current drop speed (ms)
+  getState()                              // Returns 'playing'|'paused'|'gameover'
+  addScore(lines)                         // Add score based on lines cleared
+  updateLevel()                           // Check and update level
+  pause()                                 // Set state to paused
+  resume()                                // Set state to playing
+  gameOver()                              // Set state to gameover
+  reset()                                 // Reset all values
 }
 ```
 
-**責任:**
+**Responsibilities:**
 - スコア、レベル、ライン数の管理
-- ゲーム難易度の調整
-- 状態の永続化
+- 落下速度の計算
+- ゲーム状態（Playing/Paused/GameOver）の管理
 
-### 5. 入力ハンドラー (InputHandler)
+### 4. InputHandler Class
 
 ```javascript
 class InputHandler {
   constructor(gameEngine)
-  bindEvents()                    // イベントリスナー設定
-  handleKeyDown(event)            // キー押下処理
-  handleKeyUp(event)              // キー離上処理
+  bindEvents()                            // Attach keyboard listeners
+  unbindEvents()                          // Remove keyboard listeners
 }
 ```
 
-**責任:**
-- キーボード入力の処理
+**Responsibilities:**
+- キーボードイベントの処理
 - ゲームコマンドへの変換
-- 入力の検証
 
-### 6. レンダラー (Renderer)
+### 5. Renderer Class
 
 ```javascript
 class Renderer {
-  constructor(canvas, context)
-  drawBoard(board)                // ボード描画
-  drawPiece(piece, x, y)          // ピース描画
-  drawNextPiece(piece)            // 次のピース描画
-  drawGameOver()                  // ゲームオーバー画面
-  clear()                         // 画面クリア
+  constructor(canvas, nextPieceCanvas)
+  drawBoard(board)                        // Draw game board
+  drawTetromino(tetromino, x, y)          // Draw current piece
+  drawNextPiece(tetromino)                // Draw next piece preview
+  drawUI(score, level)                    // Update score/level display
+  drawPauseOverlay()                      // Draw pause screen
+  drawGameOverOverlay(score)              // Draw game over screen
+  clear()                                 // Clear canvas
 }
 ```
 
-**責任:**
+**Responsibilities:**
 - Canvas描画処理
-- UI要素の描画
-- アニメーション効果
+- UI要素の更新
+- オーバーレイ表示
 
-## データモデル
-
-### ゲームボードデータ構造
+### 6. GameEngine Class
 
 ```javascript
-// 10x20のゲームボード（0: 空、1以上: ブロック色ID）
-const board = Array(20).fill().map(() => Array(10).fill(0));
+class GameEngine {
+  constructor(canvas, nextPieceCanvas, scoreEl, levelEl)
+  start()                                 // Start game
+  update(timestamp)                       // Game loop update
+  moveLeft()                              // Move tetromino left
+  moveRight()                             // Move tetromino right
+  rotate()                                // Rotate tetromino
+  softDrop()                              // Soft drop
+  hardDrop()                              // Hard drop
+  togglePause()                           // Toggle pause state
+  restart()                               // Restart game
+}
 ```
 
-### テトリミノデータ構造
+**Responsibilities:**
+- ゲームループの管理
+- コンポーネント間の調整
+- ゲームフローの制御
+
+## Data Models
+
+### Tetromino Shapes
 
 ```javascript
-const tetromino = {
-  type: 'T',                      // テトリミノタイプ
-  shape: [[0,1,0],[1,1,1]],      // 現在の形状
-  color: '#a000f0',              // 色
-  rotation: 0                     // 回転状態（0-3）
+const TETROMINO_SHAPES = {
+  I: { shape: [[1,1,1,1]], color: '#00f0f0' },           // Cyan
+  O: { shape: [[1,1],[1,1]], color: '#f0f000' },         // Yellow
+  T: { shape: [[0,1,0],[1,1,1]], color: '#a000f0' },     // Purple
+  S: { shape: [[0,1,1],[1,1,0]], color: '#00f000' },     // Green
+  Z: { shape: [[1,1,0],[0,1,1]], color: '#f00000' },     // Red
+  J: { shape: [[1,0,0],[1,1,1]], color: '#0000f0' },     // Blue
+  L: { shape: [[0,0,1],[1,1,1]], color: '#f0a000' }      // Orange
 };
 ```
 
-### ゲーム状態データ構造
+### Game Board State
 
 ```javascript
-const gameState = {
-  score: 0,                       // 現在のスコア
-  level: 1,                       // 現在のレベル
-  lines: 0,                       // 消去したライン数
-  isPaused: false,                // 一時停止状態
-  isGameOver: false,              // ゲームオーバー状態
-  dropTime: 0,                    // 最後の落下時間
-  dropSpeed: 1000                 // 落下間隔（ミリ秒）
+// 10x20 grid, 0 = empty, string = color
+const board = Array(20).fill(null).map(() => Array(10).fill(0));
+```
+
+### Score Table
+
+```javascript
+const SCORE_TABLE = {
+  1: 100,   // Single
+  2: 300,   // Double
+  3: 500,   // Triple
+  4: 800    // Tetris
 };
 ```
 
-## エラーハンドリング
 
-### 1. 入力エラー処理
+
+## Correctness Properties
+
+*A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+
+### Property 1: Board Dimensions Invariant
+*For any* newly created GameBoard, the board SHALL have exactly 10 columns and 20 rows.
+**Validates: Requirements 1.1**
+
+### Property 2: Tetromino Rotation Cycle
+*For any* Tetromino, rotating it 4 times clockwise SHALL return it to its original shape.
+**Validates: Requirements 2.3**
+
+### Property 3: Valid Movement Preservation
+*For any* Tetromino at a valid position on GameBoard, moving left/right/down SHALL either result in a new valid position or leave the position unchanged.
+**Validates: Requirements 2.1, 2.2, 2.4**
+
+### Property 4: Hard Drop Lowest Position
+*For any* Tetromino and GameBoard state, after a hard drop, the Tetromino SHALL be at the lowest valid y-position where isValidPosition returns true and isValidPosition for y+1 returns false.
+**Validates: Requirements 2.5**
+
+### Property 5: Line Clearing Completeness
+*For any* GameBoard state, after calling clearCompleteLines, no complete lines (rows where all cells are non-zero) SHALL remain on the board.
+**Validates: Requirements 3.1**
+
+### Property 6: Score Calculation Correctness
+*For any* number of lines cleared (1-4), the score added SHALL match the score table: 1→100, 2→300, 3→500, 4→800.
+**Validates: Requirements 3.3, 3.4, 3.5, 3.6**
+
+### Property 7: Level Progression
+*For any* total lines cleared count, the level SHALL equal floor(lines / 10) + 1.
+**Validates: Requirements 4.2**
+
+### Property 8: Drop Speed Calculation
+*For any* level n, the drop speed SHALL equal max(100, 1000 * 0.9^(n-1)) milliseconds.
+**Validates: Requirements 4.3**
+
+### Property 9: Pause State Isolation
+*For any* GameBoard and Tetromino position, while Game_State is Paused, movement operations SHALL not change the Tetromino position.
+**Validates: Requirements 5.3**
+
+### Property 10: Game Over Detection
+*For any* GameBoard where the spawn position overlaps with existing blocks, spawning a new Tetromino SHALL trigger Game_Over state.
+**Validates: Requirements 6.1**
+
+### Property 11: Reset State Consistency
+*For any* game state, after reset, Score SHALL be 0, Level SHALL be 1, and GameBoard SHALL be empty.
+**Validates: Requirements 6.3**
+
+### Property 12: Tetromino Color Mapping
+*For any* Tetromino type, the color SHALL match the defined color scheme (I→cyan, O→yellow, T→purple, S→green, Z→red, J→blue, L→orange).
+**Validates: Requirements 8.1-8.7**
+
+### Property 13: GameBoard Serialization Round-Trip
+*For any* valid GameBoard state, serializing to JSON and then deserializing SHALL produce an equivalent GameBoard.
+**Validates: Requirements 9.1, 9.2, 9.3**
+
+## Error Handling
+
+### Invalid Input Handling
 
 ```javascript
-// 無効なキー入力の無視
+// Ignore invalid key inputs
 function handleKeyDown(event) {
-  const validKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '];
-  if (!validKeys.includes(event.key)) {
-    return; // 無効なキーは無視
-  }
+  const validKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'p', 'P'];
+  if (!validKeys.includes(event.key)) return;
   
-  // ゲームオーバー時は操作を無効化
-  if (gameState.isGameOver) {
-    return;
-  }
-}
-```
-
-### 2. 描画エラー処理
-
-```javascript
-function safeRender() {
-  try {
-    renderer.clear();
-    renderer.drawBoard(gameBoard.getBoard());
-    renderer.drawPiece(currentPiece, pieceX, pieceY);
-  } catch (error) {
-    console.error('Rendering error:', error);
-    // フォールバック処理
-    showErrorMessage('描画エラーが発生しました');
-  }
-}
-```
-
-### 3. ゲーム状態エラー処理
-
-```javascript
-function validateGameState() {
-  // スコアの妥当性チェック
-  if (gameState.score < 0) {
-    gameState.score = 0;
-  }
+  // Ignore inputs during game over (except restart)
+  if (gameState.getState() === 'gameover') return;
   
-  // レベルの妥当性チェック
-  if (gameState.level < 1) {
-    gameState.level = 1;
-  }
+  // Ignore movement during pause
+  if (gameState.getState() === 'paused' && event.key !== 'p' && event.key !== 'P') return;
 }
 ```
 
-## テスト戦略
-
-### 1. 単体テスト
-
-**テスト対象:**
-- Tetrominoクラスの回転ロジック
-- GameBoardの衝突検出
-- スコア計算ロジック
-
-**テストフレームワーク:** Jest（将来的な拡張時）
+### Boundary Validation
 
 ```javascript
-// テスト例
-describe('Tetromino', () => {
-  test('should rotate T-piece correctly', () => {
-    const tPiece = new Tetromino('T');
-    const originalShape = tPiece.getShape();
-    tPiece.rotate();
-    const rotatedShape = tPiece.getShape();
-    
-    expect(rotatedShape).not.toEqual(originalShape);
-    expect(rotatedShape.length).toBe(originalShape[0].length);
-  });
+// Prevent out-of-bounds access
+isValidPosition(tetromino, x, y) {
+  const shape = tetromino.getShape();
+  for (let row = 0; row < shape.length; row++) {
+    for (let col = 0; col < shape[row].length; col++) {
+      if (shape[row][col]) {
+        const boardX = x + col;
+        const boardY = y + row;
+        
+        // Check boundaries
+        if (boardX < 0 || boardX >= this.width) return false;
+        if (boardY < 0 || boardY >= this.height) return false;
+        
+        // Check collision with existing blocks
+        if (this.board[boardY][boardX] !== 0) return false;
+      }
+    }
+  }
+  return true;
+}
+```
+
+## Testing Strategy
+
+### Property-Based Testing Framework
+
+**Library**: fast-check (JavaScript property-based testing library)
+
+**Configuration**: Each property test runs minimum 100 iterations.
+
+### Property Tests
+
+Each correctness property will be implemented as a property-based test using fast-check:
+
+```javascript
+// Example: Property 13 - Round-trip serialization
+// **Feature: tetris-game, Property 13: GameBoard Serialization Round-Trip**
+test('GameBoard serialization round-trip', () => {
+  fc.assert(
+    fc.property(arbitraryGameBoard(), (board) => {
+      const json = board.toJSON();
+      const restored = GameBoard.fromJSON(json);
+      return boardsEqual(board, restored);
+    }),
+    { numRuns: 100 }
+  );
 });
 ```
 
-### 2. 統合テスト
+### Unit Tests
 
-**テスト項目:**
-- ゲームエンジンとコンポーネント間の連携
-- キー入力からゲーム状態変更までの流れ
-- ライン消去からスコア更新までの処理
+Unit tests cover specific examples and edge cases:
 
-### 3. 手動テスト
+- Empty board initialization
+- Each tetromino type creation
+- Boundary collision detection
+- Game over at top row
+- Score calculation for each line count
 
-**テストケース:**
-- 各テトリミノの正常な動作確認
-- ゲームオーバー条件の確認
-- 一時停止/再開機能の確認
-- 異なるブラウザでの動作確認
-
-### 4. パフォーマンステスト
-
-**測定項目:**
-- フレームレート（60fps目標）
-- メモリ使用量
-- CPU使用率
-
-## セキュリティ考慮事項
-
-### 1. XSS対策
-
-```javascript
-// ユーザー入力のサニタイズ（スコア表示時）
-function displayScore(score) {
-  const sanitizedScore = String(score).replace(/[<>]/g, '');
-  scoreElement.textContent = sanitizedScore;
-}
-```
-
-### 2. 入力検証
-
-```javascript
-// キー入力の検証
-function isValidInput(keyCode) {
-  const allowedKeys = [37, 38, 39, 40, 32]; // 矢印キー、スペース
-  return allowedKeys.includes(keyCode);
-}
-```
-
-## パフォーマンス最適化
-
-### 1. 描画最適化
-
-```javascript
-// 差分描画による最適化
-class OptimizedRenderer {
-  constructor(canvas) {
-    this.canvas = canvas;
-    this.previousBoard = null;
-  }
-  
-  drawBoard(board) {
-    // 前回と変更がない場合はスキップ
-    if (this.boardsEqual(board, this.previousBoard)) {
-      return;
-    }
-    
-    // 変更された部分のみ再描画
-    this.drawChangedCells(board, this.previousBoard);
-    this.previousBoard = this.cloneBoard(board);
-  }
-}
-```
-
-### 2. メモリ管理
-
-```javascript
-// オブジェクトプールによるメモリ最適化
-class TetrominoPool {
-  constructor() {
-    this.pool = [];
-  }
-  
-  get(type) {
-    if (this.pool.length > 0) {
-      const tetromino = this.pool.pop();
-      tetromino.reset(type);
-      return tetromino;
-    }
-    return new Tetromino(type);
-  }
-  
-  release(tetromino) {
-    this.pool.push(tetromino);
-  }
-}
-```
-
-## 拡張性設計
-
-### 1. 設定システム
-
-```javascript
-const CONFIG = {
-  BOARD_WIDTH: 10,
-  BOARD_HEIGHT: 20,
-  INITIAL_DROP_SPEED: 1000,
-  SPEED_INCREASE_RATE: 0.9,
-  COLORS: {
-    BACKGROUND: '#000000',
-    GRID: '#333333',
-    TEXT: '#ffffff'
-  }
-};
-```
-
-### 2. プラグインシステム
-
-```javascript
-class GamePlugin {
-  constructor(name) {
-    this.name = name;
-  }
-  
-  onGameStart() {}
-  onLineCleared(lines) {}
-  onGameOver() {}
-}
-
-// 使用例: サウンドプラグイン
-class SoundPlugin extends GamePlugin {
-  onLineCleared(lines) {
-    this.playSound('line-clear.wav');
-  }
-}
-```
-
-## デプロイメント
-
-### 1. ファイル構成
+### Test File Structure
 
 ```
-tetris/
-├── index.html          # エントリーポイント
-├── style.css          # スタイル定義
-├── script.js          # ゲームロジック
-└── README.md          # 使用方法
+tetris-game/
+├── script.js           # Main game code
+└── tetris.test.js      # All tests (unit + property)
 ```
 
-### 2. ブラウザ対応
+### Test Execution
 
-- **対象ブラウザ:** Chrome 60+, Firefox 55+, Safari 12+, Edge 79+
-- **必要機能:** Canvas API, ES6 Classes, requestAnimationFrame
-
-### 3. 配信方法
-
-- 静的ファイルとしてWebサーバーに配置
-- CDNでの配信対応
-- PWA化（将来的な拡張）
-
-## まとめ
-
-この設計により、保守性が高く拡張可能なTetrisゲームを実装できます。モジュラー設計により各コンポーネントが独立しており、テストやデバッグが容易になります。また、パフォーマンス最適化により快適なゲーム体験を提供できます。
+```bash
+npm test              # Run all tests
+npm test -- --watch   # Watch mode for development
+```

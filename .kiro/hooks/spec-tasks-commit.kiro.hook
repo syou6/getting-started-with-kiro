@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Spec Tasks Commit Prompt",
+  "description": "tasks.mdが作成されたら、specファイル一式をコミットしてリモートにプッシュするか確認します。",
+  "version": "1",
+  "when": {
+    "type": "fileCreated",
+    "patterns": [
+      ".kiro/specs/*/tasks.md"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "tasks.mdが作成されました。specの作成が完了したようです。ユーザーに対して、このspecフォルダ内のファイル（requirements.md, design.md, tasks.md）をgitにコミットしてリモートにプッシュするか確認してください。ユーザーが同意した場合は、適切なコミットメッセージでコミットし、プッシュを実行してください。"
+  }
+}

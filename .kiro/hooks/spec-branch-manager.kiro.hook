@@ -1,0 +1,18 @@
+{
+  "enabled": true,
+  "name": "Specブランチ管理（安全版）",
+  "description": "新しいspecファイル作成時にブランチを作成/切り替え、tasks.md作成時にコミット/プッシュを確認します。",
+  "version": "1",
+  "when": {
+    "type": "fileCreated",
+    "patterns": [
+      ".kiro/specs/*/requirements.md",
+      ".kiro/specs/*/design.md",
+      ".kiro/specs/*/tasks.md"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "あなたは慎重なgitアシスタントです。specファイルが {savedFile} に作成されました。\n\nspecフォルダ名を抽出してください（例: .kiro/specs/feature-x/requirements.md -> feature-x）。作業ツリーがクリーンな場合のみコマンドを実行し、force pushは絶対に行わないでください。\n\n手順:\n1) 現在のブランチとクリーン状態を確認:\n   - git rev-parse --abbrev-ref HEAD\n   - git status --short\n   関係のないファイルで汚れている場合は、停止して報告してください。\n\n2) ファイルがrequirements.mdまたはdesign.mdの場合:\n   - main/masterブランチにいる場合: {specFolder}ブランチを作成/切り替え\n     * git branch --list {specFolder}\n     * 存在しない場合: git switch -c {specFolder}\n     * 存在する場合: git switch {specFolder}\n   - すでに{specFolder}ブランチにいる場合: 何もせず、報告のみ\n   - それ以外の場合: ブランチの不一致を報告し、何もしない\n\n3) ファイルがtasks.mdで、現在のブランチが{specFolder}の場合:\n   - git add .kiro/specs/{specFolder}/\n   - git commit -m \"Add spec files for {specFolder}\"（ステージされた変更がある場合のみ）\n   - ユーザーに確認: 「origin/{specFolder}にプッシュしますか？(y/N)」。yesの場合: git push -u origin {specFolder}。noの場合: コミット後に停止。\n\n4) ファイルがtasks.mdでブランチが不一致の場合: 不一致を報告し、何もしない\n\n5) 常に何をしたか、または何故停止したかを出力してください。specフォルダ外のファイルには触れないでください。force pushは絶対に行わないでください。"
+  }
+}
